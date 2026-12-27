@@ -1867,7 +1867,7 @@ test("50. settling a turn unsubscribes its thread on the app-server", async (t) 
   assert.ok(eventsOf(baseDir, acct).some((e) => e.startsWith("spawn:")))
 })
 
-test("51. identity scrubber matrix: structural rule, custom patterns, modes, head window", async (t) => {
+test("51. identity scrubber matrix: structural rule, custom patterns, modes, whole-message scan", async (t) => {
   const CC_ID = "You are Claude Code, Anthropic's official CLI for Claude."
   assert.equal(stripHarnessIdentity(CC_ID, {}), "")
   assert.equal(stripHarnessIdentity(CC_ID + " Keep responses concise.", {}), "Keep responses concise.")
@@ -1890,9 +1890,27 @@ test("51. identity scrubber matrix: structural rule, custom patterns, modes, hea
   assert.ok(logs.includes("identity-sentence"))
   assert.ok(logs.includes("custom-pattern"))
   assert.ok(logs.includes("skip: harness system prompt dropped"))
+  // Whole-message scan: no 4000-char window. An identity sentence far into the prompt is still
+  // removed; a generic "You are …" instruction is kept wherever it appears.
   const late = "a".repeat(4001) + "\nYou are Late, a thing."
-  assert.equal(stripHarnessIdentity(late, {}), late)
+  assert.equal(stripHarnessIdentity(late, {}), "a".repeat(4001))
+  const lateGeneric = "a".repeat(4001) + "\nYou are a helpful assistant that writes tests."
+  assert.equal(stripHarnessIdentity(lateGeneric, {}), lateGeneric)
   assert.equal(stripHarnessIdentity("a".repeat(100) + "\nYou are Early, a thing.\nkeep", {}), "a".repeat(100) + "\n\nkeep")
+  // No-comma identity lines: a proper name right after "You are" is enough; article-led generic
+  // instructions (with or without a comma) survive.
+  assert.equal(stripHarnessIdentity("You are Qoder.", {}), "")
+  assert.equal(stripHarnessIdentity("You are Z.ai Code.", {}), "")
+  assert.equal(stripHarnessIdentity("You are Claude Code.", {}), "")
+  const genericComma = "You are an agent working with the user toward their goals, using your own judgment along the way."
+  assert.equal(stripHarnessIdentity(genericComma, {}), genericComma)
+  const genericNoComma = "You are a helpful assistant that writes tests."
+  assert.equal(stripHarnessIdentity(genericNoComma, {}), genericNoComma)
+  // The rest of the line after the identity sentence is kept.
+  assert.equal(
+    stripHarnessIdentity("You are a coding agent running in the Codex CLI, a terminal-based coding assistant. Codex CLI is an open source project led by OpenAI.", {}),
+    "Codex CLI is an open source project led by OpenAI.",
+  )
 
   const { loader } = await makePlugin(t)
   const echoDev = async (l, system) => {
@@ -2161,4 +2179,18 @@ test("57. upstream 5xx passes through verbatim with no-retry; 401 expires sign-i
   assert.equal(r401.status, 401)
   assert.equal(r401.headers.get("x-magpie-sign-in"), "expired")
   assert.equal(r401.headers.get("x-should-retry"), null)
+})
+
+// Real harness system prompts (captured locally and collected from public prompt-leak repos).
+// Each case lists identity sentences that must be gone and instruction text that must survive.
+test("58. identity scrubber against real harness system prompts", () => {
+  const { cases } = JSON.parse(readFileSync(path.join(here, "data", "identity-prompts.json"), "utf8"))
+  assert.ok(cases.length >= 30, `expected at least 30 real-prompt cases, got ${cases.length}`)
+  assert.ok(cases.filter((c) => c.gone.length).length >= 25, "fixture must cover identity removal")
+  assert.ok(cases.filter((c) => c.kept.length).length >= 25, "fixture must cover kept instructions")
+  for (const c of cases) {
+    const out = stripHarnessIdentity(c.prompt, {})
+    for (const g of c.gone) assert.ok(!out.includes(g), `${c.harness}: identity survived: ${JSON.stringify(g.slice(0, 80))}`)
+    for (const k of c.kept) assert.ok(out.includes(k), `${c.harness}: instruction lost: ${JSON.stringify(k.slice(0, 80))}`)
+  }
 })
