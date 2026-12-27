@@ -1,0 +1,57 @@
+{
+  "models": [
+    {
+      "slug": "gpt-6.3-astra",
+      "display_name": "GPT-6.3-Astra",
+      "context_window": 272000,
+      "input_modalities": ["text", "image", "audio"],
+      "supported_reasoning_levels": [{ "effort": "low" }, { "effort": "medium" }, { "effort": "high" }, { "effort": "xhigh" }, { "effort": "max" }, { "effort": "ultra" }, { "effort": "persistent" }],
+      "service_tiers": [{ "id": "priority" }],
+      "visibility": "list",
+      "supported_in_api": true,
+      "base_instructions": "You are Codex, an agent based on GPT-6.3."
+    },
+    {
+      "slug": "gpt-6.2-sol",
+      "display_name": "GPT-6.2-Sol",
+      "context_window": 500000,
+      "input_modalities": ["text", "image"],
+      "supported_reasoning_levels": [{ "effort": "low" }, { "effort": "medium" }, { "effort": "high" }, { "effort": "xhigh" }, { "effort": "max" }, { "effort": "ultra" }],
+      "service_tiers": [{ "id": "priority" }],
+      "visibility": "list",
+      "supported_in_api": true,
+      "base_instructions": "You are Codex, an agent based on GPT-6.2-Sol."
+    },
+    {
+      "slug": "gpt-6-sol",
+      "display_name": "GPT-6-Sol",
+      "context_window": 272000,
+      "input_modalities": ["text", "image"],
+      "supported_reasoning_levels": [{ "effort": "low" }, { "effort": "medium" }, { "effort": "high" }, { "effort": "xhigh" }, { "effort": "max" }, { "effort": "ultra" }],
+      "visibility": "list",
+      "supported_in_api": true,
+      "base_instructions": "You are Codex, an agent based on GPT-6-Sol."
+    },
+    {
+      "slug": "gpt-5.5",
+      "display_name": "GPT-5.5",
+      "context_window": 272000,
+      "input_modalities": ["text", "image"],
+      "supported_reasoning_levels": [{ "effort": "low" }, { "effort": "medium" }, { "effort": "high" }, { "effort": "xhigh" }],
+      "service_tiers": [{ "id": "priority" }],
+      "visibility": "list",
+      "supported_in_api": true,
+      "base_instructions": "You are Codex, an agent based on GPT-5.5."
+    },
+    {
+      "slug": "gpt-daybreak-blue-latest",
+      "display_name": "Daybreak Blue",
+      "context_window": 111000,
+      "input_modalities": ["text", "image"],
+      "supported_reasoning_levels": [{ "effort": "low" }, { "effort": "medium" }, { "effort": "high" }],
+      "visibility": "hide",
+      "supported_in_api": true,
+      "base_instructions": "You are Codex, an agent based on GPT-5.5."
+    }
+  ]
+}

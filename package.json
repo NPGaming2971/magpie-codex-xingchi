@@ -1,0 +1,58 @@
+{
+  "name": "magpie-codex-xingchi",
+  "version": "0.1.0",
+  "description": "Magpie provider plugin: xingchi models served through a real OpenAI Codex CLI (genuine codex headers, never spoofed). App-server transport (T3, default) with a pooled process per relay key, relay-side tools via dynamicTools, mcp__* aliasing, native thread/inject_items replay and parked tool-call continuation; exec transport (T2) as fallback. Catalog-derived modalities from the live relay /models row, the binary's bundled catalog or generic defaults; native images and audio (up to 16 each) with explicit failure notices and lossless passthrough for non-standard audio formats; every other file, document or video becomes a generic attachment notice the model inspects with its own tools. Structural harness-identity stripping (strip/skip/keep + custom patterns), reasoning_content summaries, per-request reasoning summary, verbosity and effort resolution. Up to 10-way concurrency per key with FIFO queueing. Exact upstream 5xx status pass-through with codex-side retries disabled.",
+  "type": "module",
+  "main": "./index.mjs",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/plugin.test.mjs test/t3.test.mjs test/input-parts.test.mjs test/request-policy.test.mjs test/codex-home.test.mjs test/bridge.test.mjs test/leg-protocol.test.mjs",
+    "check": "node --check index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "opencode",
+    "opencode-plugin",
+    "codex",
+    "xingchi"
+  ],
+  "magpie": {
+    "name": "Xingchi via Codex CLI",
+    "summary": {
+      "en": "Serve xingchi Chat Completions through a real OpenAI Codex CLI (genuine codex headers). T3 app-server by default: pooled per-key process, relay tools via dynamicTools with mcp__* aliasing, native history replay and parked tool-call continuation, live deltas, images and audio (up to 16 each) with explicit failure notices, lossless passthrough for non-standard audio formats, generic attachment notices for other files (the model inspects them with its tools), reasoning_content summaries, per-request reasoning summary, verbosity, effort resolution, structural harness-identity stripping (strip/skip/keep + custom patterns), up to 10-way concurrency with FIFO queueing, crash-loop detection and idle eviction, auto-installed codex binary. T2 exec fallback. Exact upstream 5xx status pass-through with codex-side retries disabled (the harness retries).",
+      "zh": "通过真实的 OpenAI Codex CLI 转发星驰 Chat Completions，保留原生 Codex 请求头。默认启用 T3 app-server：按 key 复用的进程池、通过 dynamicTools 分发工具并自动为 mcp__* 改名、thread/inject_items 历史回放与挂起工具调用的续接、流式输出、图片与音频（各最多 16 个，失败时给出明确提示）、非标准音频格式的无损透传、其他文件仅生成通用附件提示（由模型自行用工具查看）、reasoning_content 推理摘要、按请求设置推理摘要、verbosity、effort 解析、结构化客户端身份句剔除（strip/skip/keep 及自定义规则）、最高 10 路并发加 FIFO 排队、崩溃循环检测与空闲回收、Codex 自动安装。T2 exec 作为回退。上游 5xx 状态精确透传（Codex 自身不重试，交由 harness 重试）。"
+    },
+    "maxConcurrency": 10,
+    "options": {
+      "binary": "",
+      "codexHome": "",
+      "baseUrl": "https://api.xingchiapi.com/v1",
+      "timeoutSeconds": 600,
+      "maxConcurrent": 10,
+      "maxQueueMs": 30000,
+      "reasoningSummary": "auto",
+      "verbosity": "",
+      "identityStrip": "strip",
+      "identityStripPatterns": "",
+      "extraArgs": "",
+      "gateMs": 12000,
+      "t3": "true",
+      "autoInstallCodex": "true",
+      "replayTurns": 12,
+      "maxReplayFc": 40,
+      "contTtlSeconds": 300,
+      "processIdleSeconds": 600,
+      "maxRelayTurns": 75
+    }
+  }
+}
