@@ -111,7 +111,9 @@ aliases), `parallel_tool_calls`, `text.verbosity`, `reasoning.summary`,
 codex's `input` items, `tools`, `instructions` and `prompt_cache_key` are never modified.
 `service_tier` (e.g. `priority`) is forwarded on the turn. `response_format: json_schema`
 is sent as codex `outputSchema` (native strict `text.format`); `json_object` is passed
-through without an artificial wrapper schema.
+through without an artificial wrapper schema. Upstream requests go through the plugin's
+`fetch`, so Magpie's per-provider proxy (or the global proxy) applies to the relay hop; the
+codex child gets `NO_PROXY=127.0.0.1,localhost` so the loopback hop stays direct.
 
 ### Identity handling
 - Headers: codex's real headers always reach the relay untouched.
@@ -221,8 +223,8 @@ Offline (no network; fake `codex app-server` / `codex exec` fixtures):
 
 ```
 node --test --test-force-exit --test-timeout=60000 test/plugin.test.mjs test/t3.test.mjs test/input-parts.test.mjs test/request-policy.test.mjs test/codex-home.test.mjs test/bridge.test.mjs test/leg-protocol.test.mjs
-# 150 tests: 54 core (T2 flatten, normalization, failures, responder, install, identity,
-#            responder/SSE, ...) + 57 T3 (tools, continuation, replay/recovery, media,
+# 151 tests: 54 core (T2 flatten, normalization, failures, responder, install, identity,
+#            responder/SSE, ...) + 58 T3 (tools, continuation, replay/recovery, media,
 #            audio, SSRF guards, install, lanes, capabilities, catalog, pool lifecycle,
 #            errors, host contract, ...) + 6 input-parts (caps, native-audio rule,
 #            passthrough split, turn/steer/tool-result/replay translation) + 4 request-policy

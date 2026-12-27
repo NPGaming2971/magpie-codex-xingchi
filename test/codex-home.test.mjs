@@ -13,12 +13,14 @@ import {
 const here = path.dirname(fileURLToPath(import.meta.url))
 const FIXTURE = path.join(here, "data", "model-catalog.fixture.json")
 
-test("codex-home: child env carries the relay key and strips host secrets", () => {
+test("codex-home: child env carries the relay key, strips host secrets and bypasses proxies for loopback", () => {
   const e = childEnv({ homeDir: "/h", codexHome: "/c", key: "sk-test" })
   assert.equal(e.HOME, "/h")
   assert.equal(e.CODEX_HOME, "/c")
   assert.equal(e[PROVIDER_KEY_ENV], "sk-test")
-  for (const k of Object.keys(e)) assert.ok(!/^MAGPIE_|PROXY/i.test(k), k)
+  for (const k of Object.keys(e)) assert.ok(!/^MAGPIE_|^(https?|all)_proxy$/i.test(k), k)
+  assert.equal(e.NO_PROXY, "127.0.0.1,localhost")
+  assert.equal(e.no_proxy, "127.0.0.1,localhost")
 })
 
 test("codex-home: exec and app-server config.toml pin the provider and disable codex retries", (t) => {
