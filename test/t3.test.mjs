@@ -7,6 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import zlib from "node:zlib"
 import http from "node:http"
+import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash } from "node:crypto"
 import { fileURLToPath } from "node:url"
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from "node:fs"
@@ -841,6 +842,78 @@ test("24. loopproxy: pure rewrite helpers and a direct loopback proxy", async (t
   assert.equal(lp.modelCallsFor("th-A"), 2)
 })
 
+test("24b. loopproxy: upstream requests go through the plugin fetch (provider proxy)", async (t) => {
+  // Target relay + a local forward proxy on 127.0.0.1. The fake host fetch routes through the
+  // proxy only when the AsyncLocalStorage context (Magpie's per-provider proxy) is set.
+  const hits = []
+  const target = http.createServer((req, res) => {
+    const ch = []
+    req.on("data", (c) => ch.push(c))
+    req.on("end", () => {
+      hits.push({ url: req.url, method: req.method, headers: req.headers, body: Buffer.concat(ch).toString("utf8") })
+      res.writeHead(200, { "content-type": "application/json" })
+      res.end(JSON.stringify({ id: "resp", object: "response", output: [], usage: { input_tokens: 3, output_tokens: 2, total_tokens: 5 } }))
+    })
+  })
+  await new Promise((r) => target.listen(0, "127.0.0.1", r))
+  t.after(async () => { try { target.closeAllConnections?.() } catch {}; await new Promise((r) => target.close(r)) })
+  const proxied = []
+  const proxy = http.createServer((req, res) => {
+    proxied.push({ method: req.method, url: req.url })
+    const u = new URL(req.url)
+    const up = http.request({ hostname: u.hostname, port: u.port, method: req.method, path: u.pathname + u.search, headers: req.headers }, (upRes) => {
+      res.writeHead(upRes.statusCode, upRes.headers)
+      upRes.pipe(res)
+    })
+    up.on("error", () => { res.writeHead(502); res.end() })
+    req.pipe(up)
+  })
+  await new Promise((r) => proxy.listen(0, "127.0.0.1", r))
+  t.after(async () => { try { proxy.closeAllConnections?.() } catch {}; await new Promise((r) => proxy.close(r)) })
+  const proxyUrl = `http://127.0.0.1:${proxy.address().port}`
+  const via = new AsyncLocalStorage()
+  const hostFetch = (url, init = {}) => new Promise((resolve, reject) => {
+    const p = via.getStore()
+    if (!p) { fetch(url, init).then(resolve, reject); return }
+    const pu = new URL(p)
+    const headers = { ...(init.headers || {}) }
+    const body = init.body ? Buffer.from(init.body) : null
+    if (body) headers["content-length"] = String(body.length)
+    const req = http.request({ hostname: pu.hostname, port: pu.port, method: init.method || "GET", path: String(url), headers }, (res) => {
+      const ch = []
+      res.on("data", (c) => ch.push(c))
+      res.on("end", () => resolve(new Response(Buffer.concat(ch), { status: res.statusCode, headers: res.headers })))
+    })
+    req.on("error", reject)
+    if (init.signal) init.signal.addEventListener("abort", () => req.destroy(new Error("aborted")), { once: true })
+    if (body) req.write(body)
+    req.end()
+  })
+  let lp
+  await via.run(proxyUrl, async () => { lp = await startLoopProxy({ relayUrl: `http://127.0.0.1:${target.address().port}/v1`, fetchImpl: hostFetch }) })
+  t.after(() => { try { lp.close() } catch {} })
+  lp.setOverride("th-P", { temperature: 0.4 })
+  const r = await fetch(`${lp.url}/responses`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "session-id": "th-P", authorization: "Bearer relay-key", "user-agent": "codex_cli_rs/0.180.0", originator: "codex_cli_rs" },
+    body: JSON.stringify({ model: "gpt-6-sol", prompt_cache_key: "th-P", stream: false, input: [] }),
+  })
+  assert.equal(r.status, 200)
+  assert.equal((await r.json()).id, "resp")
+  assert.equal(proxied.length, 1, "upstream request went through the proxy")
+  assert.equal(proxied[0].method, "POST")
+  assert.equal(proxied[0].url, `http://127.0.0.1:${target.address().port}/v1/responses`)
+  assert.equal(hits.length, 1)
+  assert.equal(hits[0].url, "/v1/responses")
+  assert.equal(hits[0].headers.authorization, "Bearer relay-key")
+  assert.equal(hits[0].headers["user-agent"], "codex_cli_rs/0.180.0")
+  assert.equal(hits[0].headers.originator, "codex_cli_rs")
+  assert.equal(JSON.parse(hits[0].body).temperature, 0.4)
+  await sleep(20)
+  assert.equal(lp.modelCallsFor("th-P"), 1)
+  assert.equal(lp.callUsagesFor("th-P")[0].inputTokens, 3)
+})
+
 test("25. usage is reported per leg: two model calls in one leg sum; each chain leg reports its own", async (t) => {
   const { loader } = await makePlugin(t)
   const jb = await (await ask(loader, [{ role: "user", content: "SCENARIO:burst x" }])).json()
@@ -893,7 +966,7 @@ test("26. failed continuation leg after partial text: content then in-band 429 e
 
 test("27. concurrent turns keep separate loopproxy overrides (per-thread) on one app-server", async (t) => {
   const mr = await mockRelay(t)
-  const { loader, baseDir, acct } = await makePlugin(t, { relay: mr.url })
+  const { loader, baseDir, acct } = await makePlugin(t, { relay: mr.url, fetchImpl: (u, init) => fetch(u, init) })
   const tools = [WEATHER_TOOL, LOOKUP_TOOL]
   const msgA = [{ role: "user", content: "SCENARIO:burstpark A" }]
   const msgB = [{ role: "user", content: "SCENARIO:burstpark B" }]
@@ -1398,7 +1471,7 @@ test("41. effort: pure resolution, and the wire effort reaches codex + loopproxy
   assert.equal(pickRequestedEffort(null, { reasoning_effort: "persistent" }), "persistent")
 
   const mr = await mockRelay(t)
-  const { loader } = await makePlugin(t, { binary: FAKE_AS_SEMVER, relay: mr.url, catalog: true })
+  const { loader } = await makePlugin(t, { binary: FAKE_AS_SEMVER, relay: mr.url, catalog: true, fetchImpl: (u, init) => fetch(u, init) })
   const echo = async (extra, model = "gpt-6-sol") => {
     const r = await ask(loader, [{ role: "user", content: "SCENARIO:echo effort" }], { model, ...extra })
     assert.equal(r.status, 200)
@@ -1681,7 +1754,7 @@ test("46. T3 audio: native wav reaches the turn, trailing steer carries text/ima
   assert.ok(eventsOf(baseDir, acct).includes("steer:th-1"))
 
   const mr = await mockRelay(t)
-  const { loader: l2 } = await makePlugin(t, { relay: mr.url })
+  const { loader: l2 } = await makePlugin(t, { relay: mr.url, fetchImpl: (u, init) => fetch(u, init) })
   const res = await ask(l2, [{ role: "user", content: [{ type: "text", text: "SCENARIO:deltas flac" }, flacPart] }])
   assert.equal(res.status, 200)
   assert.equal((await res.json()).choices[0].message.content, "HELLO FROM FAKE")
@@ -1916,7 +1989,7 @@ test("53. per-request reasoning summary reaches the thread config and the contin
   assert.equal(await check({}), "CFG:summary=concise:verbosity=unset")
 
   const mr = await mockRelay(t)
-  const { loader: l2 } = await makePlugin(t, { reasoningSummary: "concise", relay: mr.url })
+  const { loader: l2 } = await makePlugin(t, { reasoningSummary: "concise", relay: mr.url, fetchImpl: (u, init) => fetch(u, init) })
   const req1 = [{ role: "user", content: "SCENARIO:tool x" }]
   const evs1 = await readSse(await ask(l2, req1, { stream: true, tools: [WEATHER_TOOL] }))
   const tc = toolCallsOf(evs1)[0]
