@@ -1,0 +1,41 @@
+{
+  "fact": "codex 0.180.0 http_headers masking: what CAN and CANNOT be overridden",
+  "method": "spike/capture-mask.mjs - capture server + config.toml with http_headers setting user-agent=opencode/2.5.0, originator=opencode, and MASKED values for x-codex-window-id, x-codex-turn-metadata, x-openai-internal-codex-responses-lite, x-client-request-id, session-id, thread-id",
+  "platform": "Windows 11 x86_64, codex 0.180.0 (same binary the VPS uses version-wise; VPS runs Linux)",
+  "overridable_via_http_headers": {
+    "user-agent": "opencode/2.5.0",
+    "originator": "opencode"
+  },
+  "NOT_overridable_codex_still_wins": {
+    "x-codex-turn-metadata": "{\"installation_id\":\"169eef36-853d-4f11-928b-f5220463bf50\",\"session_id\":\"01a2ad47 (real JSON, configured 'MASKED' ignored)",
+    "x-codex-window-id": "01a2ad47-8dfd-7052-ae26-c620d4c68746:0 (real, 'MASKED' ignored)",
+    "x-openai-internal-codex-responses-lite": "true ('MASKED' ignored)",
+    "x-client-request-id": "01a2ad47-8dfd-7052-ae26-c620d4c68746 ('MASKED' ignored)",
+    "session-id": "01a2ad47-8dfd-7052-ae26-c620d4c68746 ('MASKED' ignored)",
+    "thread-id": "01a2ad47-8dfd-7052-ae26-c620d4c68746 ('MASKED' ignored)",
+    "x-codex-exclude": "tools",
+    "x-codex-exclude-stream-fields": "delta.sequence_number,reasoning.added.encrypted_content",
+    "x-codex-beta-features": "remote_compaction_v2"
+  },
+  "body_leak": "client_metadata still present in request body, mirroring the turn-metadata JSON (installation_id, session_id, thread_id, turn_id, ...)",
+  "anomaly_resolution": "earlier local capture showed UA=codex_exec/0.180.0 because that spike's config.toml omitted http_headers entirely - NOT a platform difference. The plugin's writeCodexHome DOES set http_headers, which is why VPS hits show ua=codex_cli_rs/0.180.0. Confirmed both directions: with http_headers the configured UA/originator reach the wire on Windows too.",
+  "raw_headers": {
+    "session-id": "01a2ad47-8dfd-7052-ae26-c620d4c68746",
+    "accept-encoding": "gzip",
+    "x-codex-turn-metadata": "{\"installation_id\":\"169eef36-853d-4f11-928b-f5220463bf50\",\"session_id\":\"01a2ad47-8dfd-7052-ae26-c620d4c68746\",\"thread_id\":\"01a2ad47-8dfd-7052-ae26-c620d4c68746\",\"agent_name\":\"/root\",\"turn_id\":\"01a2ad4",
+    "x-codex-window-id": "01a2ad47-8dfd-7052-ae26-c620d4c68746:0",
+    "x-openai-internal-codex-responses-lite": "true",
+    "x-client-request-id": "01a2ad47-8dfd-7052-ae26-c620d4c68746",
+    "originator": "opencode",
+    "user-agent": "opencode/2.5.0",
+    "thread-id": "01a2ad47-8dfd-7052-ae26-c620d4c68746",
+    "x-codex-exclude-stream-fields": "delta.sequence_number,reasoning.added.encrypted_content",
+    "x-codex-exclude": "tools",
+    "x-codex-beta-features": "remote_compaction_v2",
+    "accept": "text/event-stream",
+    "content-type": "application/json",
+    "host": "127.0.0.1:9382",
+    "content-length": "42685"
+  },
+  "implication": "R2 (mask codex from a non-codex provider) is only ~30% solved by config: UA+originator yes, x-codex-* and client_metadata no. Full masking needs a local stripping forwarder (sidecar) between codex and the target."
+}

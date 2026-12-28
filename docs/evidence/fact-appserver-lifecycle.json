@@ -1,0 +1,20 @@
+{
+  "fact": "codex 0.180 app-server turn/thread lifecycle semantics for the T3 continuation design",
+  "date": "2026-12-25",
+  "measured_by": ["spike/appserver-interrupt-probe.mjs", "spike/appserver-unsub-probe.mjs", "spike/appserver-park-probe.mjs", "spike/appserver-parallel-probe.mjs"],
+  "findings": {
+    "park": "While an item/tool/call server request is unanswered, the turn stays in progress indefinitely (tested 12 s + 4 s stagger). Notifications observed while parked: item/completed for the functionCall item arrives BEFORE the park is resolved (item/started, item/completed, thread/tokenUsage/updated, then silence).",
+    "turn_interrupt": "turn/interrupt {threadId, turnId} with the REAL turnId (from turn/start response turn.id) returns {} and yields: thread/status/changed, turn/completed with turn.status=\"interrupted\". turnId:null is rejected: -32600 'invalid type: null, expected a string'.",
+    "interrupt_while_parked": "interrupting a turn parked on item/tool/call works; still answer the parked JSON-RPC request afterwards with {success:false,errorMessage} so no promise dangles server-side. The child stayed healthy: a NEW turn on the SAME thread right after interrupt started fine (turn2 ok), and its tool call even re-dispatched item/tool/call.",
+    "ephemeral_thread_delete": "thread/delete on an ephemeral thread ERRORS: -32600 'thread is not persisted and cannot be deleted'. Ephemeral threads are reclaimed automatically (thread/status/changed to idle; no explicit delete API for them). Bridge must NOT call thread/delete for ephemeral threads.",
+    "thread_unsubscribe": "thread/unsubscribe {threadId} -> {status:'unsubscribed'}; the thread itself SURVIVES (subsequent turn/start works). Consequence: unsubscribe only detaches notification routing - but on the bridge's single shared connection that means losing that thread's future deltas. DO NOT use thread/unsubscribe for cleanup; routing is by threadId in-handler instead.",
+    "parallel_tool_calls": "Two function_calls in one relay response -> BOTH item/tool/call requests arrive simultaneously with distinct ids; answers may be sent out of order; codex reorders function_call_output items into canonical order on the follow-up request. PendingCall registry MUST key by callId (unique per invocation), resolve the subset present in Magpie request 2, keep the rest parked.",
+    "continuation_latency": "answer -> relay request 2: +7 ms; -> turn/completed: +9 ms; final agentMessage delta observed before completion. Park/resume adds negligible latency.",
+    "call_id_shape": "item/tool/call params.callId equals the relay's function_call call_id verbatim (call1/fcA observed). Bridge can synthesize OpenAI tool_call_id = 'call_' + callId or reuse callId directly; MUST keep mapping callId -> {name,args,toolCallId} for role:tool resume matching (Magpie echoes only toolCallId + content in request 2)."
+  },
+  "design_implications": {
+    "ttl_expiry_sequence": "parked call expired => (1) turn/interrupt with threadId+turnId, (2) answer parked item/tool/call {success:false,errorMessage:'continuation expired'}, (3) release slot, (4) NO thread/delete for ephemeral threads.",
+    "thread_reuse": "an interrupted ephemeral thread stays usable for further turns, but per-request design keeps 1 thread = 1 Magpie request; a dead parked turn is abandoned with the thread left to ephemeral GC.",
+    "no_unsubscribe": "single-connection plugin: never thread/unsubscribe a thread that may still stream."
+  }
+}

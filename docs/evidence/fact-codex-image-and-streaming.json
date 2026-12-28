@@ -1,0 +1,25 @@
+{
+  "fact": "codex exec 0.180.0 measured: -i <file> DOES send the image on the wire; agent_message never streams partials in exec mode",
+  "method": "spike/probe-stream-image.mjs - local mock Responses relay; codex exec --json -i pix.png; PNG part parsed from request body; JSONL events collected",
+  "image_on_wire": {
+    "input_part_type": "input_image",
+    "carrier": "data:image/png;base64,… (inline data URL, not a file ref)",
+    "note": "codex reads the file and inlines it - the relay sees a standard Responses input_image"
+  },
+  "streaming": {
+    "item_updated_agent_message": 0,
+    "event_types_observed": [
+      "thread.started",
+      "turn.started",
+      "item.completed:agent_message",
+      "turn.completed"
+    ],
+    "conclusion": "exec emits agent_message ONLY when complete -> token deltas require app-server (item/agentMessage/delta, docs/codex-cli-reference.md §7)"
+  },
+  "protocol_pitfall": "mock relay first returned response.completed without usage.total_tokens -> codex hard-failed the whole turn: 'failed to parse ResponseCompleted: missing field total_tokens' + Reconnecting 5/5 + turn.failed. Any relay that omits total_tokens in usage BREAKS exec even though the answer arrived. Our live plugin never hit this because xingchi sends complete usage.",
+  "implications": [
+    "README limitation 'no images' is CLOSABLE small: flatten image_url/data parts to temp files -> exec -i; the relay already gets input_image on the Responses wire",
+    "'no token deltas' is exec-fundamental; needs T3 app-server transport (already documented)",
+    "add usage.total_tokens presence to e2e mock notes / consider tolerate-on-parse-failure is not possible (binary-side parse)"
+  ]
+}

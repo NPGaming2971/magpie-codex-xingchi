@@ -1,0 +1,62 @@
+{
+  "captured": "2026-12-25",
+  "binary": "codex 0.180.0 win32 x86_64, codex exec --json --ephemeral, wire_api=responses, custom provider + http_headers override (user-agent=codex_cli_rs/0.180.0, originator=codex_cli_rs)",
+  "note": "The http_headers override DID NOT take: the wire shows UA codex_exec/0.180.0 (Windows...; codex_exec) and originator codex_exec, NOT the configured values. Also many x-codex-* headers codex adds itself. IMPORTANT for identity-masking designs.",
+  "headers": {
+    "x-codex-exclude-stream-fields": "delta.sequence_number,reasoning.added.encrypted_content",
+    "x-codex-exclude": "tools",
+    "x-codex-beta-features": "remote_compaction_v2",
+    "x-codex-window-id": "01a2ad43-ec05-7bd1-ac07-9e94f449613f:0",
+    "x-codex-turn-metadata": "{\"installation_id\":\"61dbe16e-e479-4151-b612-7e38c8e8681c\",\"session_id\":\"01a2ad43-ec05-7bd1-ac07-9e94f449613f\",\"thread_id\":\"01a2ad43-ec05-7bd1-ac07-9e94f449613f\",\"agent_name\":\"/root\",\"turn_id\":\"01a2ad43-ed99-79d2-9ff9-c1a428d704b0\",\"window_id\":\"01a2ad43-ec05-7bd1-ac07-9e94f449613f:0\",\"window_number\":0,\"context_window_id\":\"01a2ad43-ec35-7c90-aed3-7bc6079b11aa\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"01a2ad43-ed99-79d2-9ff9-c1a428d704b0\",\"thread_source\":\"user\",\"turn_trigger\":\"exec\",\"sandbox\":\"none\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":true,\"node_repl_disabled\":false,\"workspaces\":{\"D:\\\\rea-work\":{\"latest_git_commit_hash\":\"ffa1c8a545886f48b2cc0dcb681a46d9b4a9da9e\",\"has_changes\":true}},\"turn_started_at_unix_ms\":1798203239895,\"analytics_enabled\":true,\"model\":\"gpt-6-sol\",\"reasoning_effort\":\"medium\"}",
+    "x-openai-internal-codex-responses-lite": "true",
+    "x-client-request-id": "01a2ad43-ec05-7bd1-ac07-9e94f449613f",
+    "session-id": "01a2ad43-ec05-7bd1-ac07-9e94f449613f",
+    "thread-id": "01a2ad43-ec05-7bd1-ac07-9e94f449613f",
+    "accept": "text/event-stream",
+    "content-type": "application/json",
+    "originator": "codex_exec",
+    "user-agent": "codex_exec/0.180.0 (Windows 10.0.22631; x86_64) unknown (codex_exec; 0.180.0)",
+    "accept-encoding": "zstd,gzip",
+    "host": "127.0.0.1:55746",
+    "content-length": "42685"
+  },
+  "body_keys": [
+    "model",
+    "stream",
+    "input",
+    "tool_choice",
+    "parallel_tool_calls",
+    "reasoning",
+    "store",
+    "include",
+    "prompt_cache_key",
+    "text",
+    "client_metadata"
+  ],
+  "client_metadata": {
+    "x-codex-turn-metadata": "{\"installation_id\":\"61dbe16e-e479-4151-b612-7e38c8e8681c\",\"session_id\":\"01a2ad43-ec05-7bd1-ac07-9e94f449613f\",\"thread_id\":\"01a2ad43-ec05-7bd1-ac07-9e94f449613f\",\"agent_name\":\"/root\",\"turn_id\":\"01a2ad43-ed99-79d2-9ff9-c1a428d704b0\",\"window_id\":\"01a2ad43-ec05-7bd1-ac07-9e94f449613f:0\",\"window_number\":0,\"context_window_id\":\"01a2ad43-ec35-7c90-aed3-7bc6079b11aa\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"01a2ad43-ed99-79d2-9ff9-c1a428d704b0\",\"thread_source\":\"user\",\"turn_trigger\":\"exec\",\"sandbox\":\"none\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":true,\"node_repl_disabled\":false,\"workspaces\":{\"D:\\\\rea-work\":{\"latest_git_commit_hash\":\"ffa1c8a545886f48b2cc0dcb681a46d9b4a9da9e\",\"has_changes\":true}},\"turn_started_at_unix_ms\":1798203239895,\"analytics_enabled\":true,\"model\":\"gpt-6-sol\",\"reasoning_effort\":\"medium\"}",
+    "thread_id": "01a2ad43-ec05-7bd1-ac07-9e94f449613f",
+    "x-codex-window-id": "01a2ad43-ec05-7bd1-ac07-9e94f449613f:0",
+    "x-codex-installation-id": "61dbe16e-e479-4151-b612-7e38c8e8681c",
+    "root_turn_id": "01a2ad43-ed99-79d2-9ff9-c1a428d704b0",
+    "session_id": "01a2ad43-ec05-7bd1-ac07-9e94f449613f",
+    "turn_id": "01a2ad43-ed99-79d2-9ff9-c1a428d704b0",
+    "originator": "codex_exec"
+  },
+  "prompt_cache_key": "01a2ad43-ec05-7bd1-ac07-9e94f449613f",
+  "instructions_len": 0,
+  "input_types": [
+    "additional_tools",
+    "message",
+    "message",
+    "message",
+    "message",
+    "message",
+    "message"
+  ],
+  "include": [
+    "reasoning.encrypted_content"
+  ],
+  "tool_choice": "auto",
+  "anomaly_resolved": "capture-body.mjs omitted http_headers; UA/originator overrides DO work (see fact-codex-header-mask.json). x-codex-* headers and client_metadata CANNOT be removed via http_headers."
+}

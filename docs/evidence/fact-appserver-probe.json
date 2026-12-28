@@ -1,0 +1,20 @@
+{
+  "fact": "codex app-server (T3) live probe: handshake + turn work; tools[] on thread/start is SILENTLY DROPPED; SSE frames need per-frame type field",
+  "method": "spike/appserver-probe.mjs against local codex 0.180.0 binary + 127.0.0.1 mock Responses relay",
+  "measured": {
+    "handshake": "initialize {clientInfo,experimentalApi:true} -> ok (userAgent echo confirms binary); initialized notification; thread/start {model,cwd,ephemeral,approvalPolicy,sandbox,tools} -> thread.id; turn/start {threadId,input:[{type:text}]} -> turn.id",
+    "tools_drop": "tools:[{type:function,name:get_weather,inputSchema}] on thread/start accepted with NO error but the relay request body tools field stayed [] (only codex's own additional_tools: functions,clock,collaboration present); 'get_weather' string in body was only the prompt text. Conclusion: thread/start.tools is not a supported registration surface.",
+  "CORRECTION_2026-12-25": "this probe sent experimentalApi as a TOP-LEVEL initialize field (ignored). With params.capabilities.experimentalApi=true, thread/start accepts dynamicTools:[...] and item/tool/call dispatches end-to-end - see fact-appserver-dyntools.json. The tools[]-key drop finding stands; the implied 'must use loopback MCP' follow-up does NOT (dead end, unsupported call).",
+    "sse_type_field": "without {type:...} inside each event data payload, app-server silently processed ZERO items (turn failed 'stream closed before response.completed' after 5 reconnects); with type field: item/agentMessage/delta + thread/tokenUsage/updated + clean turn/completed",
+    "server_requests": "ServerRequest.json methods: item/tool/call (DynamicToolCallParams {callId,turnId,tool,arguments}), approvals (command/file/applyPatch/permissions), mcpServer/elicitation/request, account/chatgptAuthTokens/refresh, attestation/generate, item/tool/requestUserInput",
+    "client_methods": "111 methods incl thread/start, turn/start, thread/resume, thread/fork, turn/interrupt, model/list; ThreadStartParams.config = additionalProperties:true (open TOML-like config injection)",
+    "notifications": "item/agentMessage/delta, item/reasoning/textDelta|summaryTextDelta|summaryPartAdded, item/started|completed, item/commandExecution/outputDelta, thread/tokenUsage/updated, turn/started|completed",
+    "dynamic_tools_defs": "DynamicToolSpec (function: name/description/inputSchema/outputSchema/deferLoading | namespace) exists in protocol defs but NO request references it in the generated schemas — registration entry point not in thread/start params (per probe: dropped); codex-acp serves client tools via MCP-over-ACP loopback instead (docs/mcp-over-acp.md: mcpServers:[{type:'acp',name,serverId}] declared on session setup)"
+  },
+  "implications": [
+    "T3 tool bridge viable path = loopback MCP server declared via thread/start config (mcp_servers) or mcpServers-style param; tools/call handler can hold across Magpie's two-request continuation while thread blocks in-turn",
+    "deltas ARE available on T3 (verified) -> closes the streaming gap",
+    "images: UserInput variants include localImage {path,detail} and url/fileId -> T3 gives the same image support without -i files",
+    "provider stays OFF (xingchi crackdown) — all local until re-enable decision"
+  ]
+}
