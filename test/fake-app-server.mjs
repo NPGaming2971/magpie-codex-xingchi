@@ -363,6 +363,22 @@ async function runScenario(th, sc, turnId) {
     complete(threadId, turnId)
     return
   }
+  if (sc === "retrymid") {
+    // codex 0.180.0 shape for a relay mid-stream interruption that codex retries
+    // (EventMsg::StreamError -> error notification willRetry: true, with stream_max_retries = 4):
+    // partial deltas of an unfinished item, then the retried attempt regenerates the answer as a
+    // new item.
+    notify(threadId, "item/agentMessage/delta", { turnId, itemId: "i1", delta: "PARTIAL " })
+    notify(threadId, "error", {
+      turnId, willRetry: true,
+      error: { message: "Reconnecting... 1/4", codexErrorInfo: "other", additionalDetails: "stream disconnected before completion: Upstream response stream was interrupted" },
+    })
+    await delay(30)
+    emitDeltas(threadId, turnId, ["FULL ANSWER"], "i2")
+    await emitUsage(threadId, turnId)
+    complete(threadId, turnId)
+    return
+  }
   if (sc === "slow") {
     await delay(1200)
     emitDeltas(threadId, turnId, ["SLOW-DELTA"], "i1")

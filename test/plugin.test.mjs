@@ -536,7 +536,7 @@ test("classifyExecFailure: codex input_too_large maps to 400 context overflow", 
   assert.equal(f.status, 400)
 })
 
-test("classifyExecFailure: T2 5xx pass-through + codex homes disable codex-side retries", () => {
+test("classifyExecFailure: T2 5xx pass-through + codex homes: request retries off, stream retries 4", () => {
   const f = classifyExecFailure
   const mk = (msg) => ({ exitCode: 1, stderr: "", events: [], failed: { message: msg }, fatal: null, finalMessage: null, usage: null })
   for (const n of [500, 502, 503, 504, 529]) {
@@ -552,7 +552,8 @@ test("classifyExecFailure: T2 5xx pass-through + codex homes disable codex-side 
   assert.equal(f(mk("unexpected status 429 Too Many Requests: slow down")).status, 429)
   assert.equal(f(mk("unexpected status 401 Unauthorized: invalid api key")).status, 401)
 
-  // codex must not retry upstream failures itself: the harness/Magpie own retry.
+  // No HTTP-layer retry inside one sampling request (the harness/Magpie own failover); the outer
+  // sampling loop gets 4 retries for a dropped stream (Magpie cannot retry after HTTP 200).
   const dir = mkdtempSync(path.join(os.tmpdir(), "xc-retrycfg-"))
   try {
     writeExecHome(path.join(dir, "t2"), { relay: "http://relay.test/v1", ua: "codex_cli_rs/0.180.0", contextWindow: 100000 })
@@ -560,7 +561,7 @@ test("classifyExecFailure: T2 5xx pass-through + codex homes disable codex-side 
     for (const sub of ["t2", "t3"]) {
       const toml = readFileSync(path.join(dir, sub, "config.toml"), "utf8")
       assert.match(toml, /request_max_retries = 0/, `${sub} config must disable codex request retries`)
-      assert.match(toml, /stream_max_retries = 0/)
+      assert.match(toml, /stream_max_retries = 4/, `${sub} config must allow 4 stream retries`)
     }
     assert.match(readFileSync(path.join(dir, "t2", "config.toml"), "utf8"), /model_context_window = 100000/)
   } finally { rmSync(dir, { recursive: true, force: true }) }

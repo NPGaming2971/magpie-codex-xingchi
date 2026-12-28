@@ -23,7 +23,7 @@ test("codex-home: child env carries the relay key, strips host secrets and bypas
   assert.equal(e.no_proxy, "127.0.0.1,localhost")
 })
 
-test("codex-home: exec and app-server config.toml pin the provider and disable codex retries", (t) => {
+test("codex-home: exec and app-server config.toml pin the provider; request retries off, stream retries 4", (t) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "xc-home-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   writeExecHome(path.join(dir, "t2"), { relay: "http://relay.test/v1", ua: "codex_cli_rs/0.180.0", contextWindow: 100000 })
@@ -33,10 +33,11 @@ test("codex-home: exec and app-server config.toml pin the provider and disable c
   assert.match(t2, /base_url = "http:\/\/relay\.test\/v1"/)
   assert.match(t2, /model_context_window = 100000/)
   assert.match(t2, /request_max_retries = 0/)
+  assert.match(t2, /stream_max_retries = 4/)
   const t3 = readFileSync(path.join(dir, "t3", "config.toml"), "utf8")
   assert.match(t3, /model_catalog_json = "C:\/data\/catalog\.json"/)
   assert.match(t3, /request_max_retries = 0/)
-  assert.match(t3, /stream_max_retries = 0/)
+  assert.match(t3, /stream_max_retries = 4/)
   assert.ok(t3.indexOf("model_providers.xingchi") < t3.indexOf("[features]"), "root keys stay above sections")
 })
 
