@@ -398,13 +398,24 @@ test("8. err401 pre-200: HTTP 401 + x-magpie-sign-in expired", async (t) => {
   assert.match(j.error.message, /Xingchi refused/)
 })
 
-test("9. errsoft: transient error notification does not fail the request", async (t) => {
+test("9. errsoft/retrymid: transient error notification does not fail the request; a mid-stream retry resumes after the partial item", async (t) => {
   const { loader } = await makePlugin(t)
   const res = await ask(loader, [{ role: "user", content: "SCENARIO:errsoft x" }], { stream: true })
   assert.equal(res.status, 200)
   const evs = await readSse(res)
   assert.equal(contentOf(evs), "RECOVERED")
   assert.equal(finishOf(evs).choices[0].finish_reason, "stop")
+
+  // Relay interrupted the stream mid-item; codex emitted a willRetry error notification and
+  // regenerated the answer as a new item. The already-streamed partial text cannot be retracted,
+  // so the retried item follows it after a newline and the turn completes cleanly.
+  const res2 = await ask(loader, [{ role: "user", content: "SCENARIO:retrymid x" }], { stream: true })
+  assert.equal(res2.status, 200)
+  const evs2 = await readSse(res2)
+  assert.ok(!evs2.some((e) => e && typeof e === "object" && e.error), "no in-band error frame")
+  assert.equal(contentOf(evs2), "PARTIAL \nFULL ANSWER")
+  assert.equal(finishOf(evs2).choices[0].finish_reason, "stop")
+  assert.equal(evs2.at(-1), "[DONE]")
 })
 
 test("10. slow: gate timeout commits 200, content arrives later, stop closes", async (t) => {
