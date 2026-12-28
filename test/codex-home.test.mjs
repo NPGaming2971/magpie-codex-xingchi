@@ -44,6 +44,12 @@ test("codex-home: exec and app-server config.toml pin the provider; request retr
 test("codex-home: root config text, thread config and base instructions", () => {
   assert.ok(!appServerRootConfigExtra({}).includes("model_catalog_json"))
   assert.ok(appServerRootConfigExtra({ catalogFile: "C:\\data\\model-catalog-0.180.0.json" }).includes('model_catalog_json = "C:/data/model-catalog-0.180.0.json"'))
+  // App-server startup syncs the curated plugin repo into $CODEX_HOME/.tmp/plugins unless the
+  // plugins feature is off; both flags must sit inside [features] (above [agents]).
+  const root = appServerRootConfigExtra({})
+  const features = root.slice(root.indexOf("[features]"), root.indexOf("[agents]"))
+  assert.match(features, /^plugins = false$/m)
+  assert.match(features, /^remote_plugin = false$/m)
   assert.deepEqual(appServerThreadConfig({}), {
     project_doc_max_bytes: 0,
     features: { multi_agent: false, shell_tool: false },

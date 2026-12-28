@@ -76,8 +76,11 @@ plugin.
   stream_max_retries = 4, stream_idle_timeout_ms = 300000 }`, `approval_policy = "never"`,
   `sandbox_mode = "read-only"`, `shell_environment_policy.inherit = "none"`, plus
   `appServerRootConfigExtra` (bundled `model_catalog_json`, `web_search = "disabled"`, features
-  `shell_tool`/`tool_search`/`tool_suggest`/`view_image`/`goals`/`unified_exec` off, `agents`
-  off, `skills` off). Per-thread `config` on `thread/start` sets `model_context_window`,
+  `shell_tool`/`tool_search`/`tool_suggest`/`view_image`/`goals`/`unified_exec`/`plugins`/
+  `remote_plugin` off, `agents` off, `skills` off). `plugins = false` also stops app-server's
+  startup curated-plugin sync (`github.com/openai/plugins` → `$CODEX_HOME/.tmp/plugins`, ~92 MB
+  per account home); `codex exec` (T2) never starts that sync. Per-thread `config` on
+  `thread/start` sets `model_context_window`,
   `model_reasoning_summary`, `model_verbosity` and repeats the isolation flags.
 - **Fresh turn** (`serveFresh`): acquire a lane → `prepareReplayBody` (remote images fetched,
   `normalizeMessages` with identity strip, `buildReplayPlan`, fallback prompt) → `thread/start`
