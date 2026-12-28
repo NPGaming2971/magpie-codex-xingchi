@@ -1,0 +1,45 @@
+{
+  "fact": "A localhost stripping sidecar fully masks codex identity; config http_headers alone cannot",
+  "method": "spike/sidecar-mask.mjs — codex 0.180.0 pointed at a local forwarder (no http_headers in config.toml at all); forwarder deletes x-codex-*/session-id/thread-id/x-client-request-id headers and body.client_metadata, rewrites UA/originator; mock target records what finally arrives",
+  "result": "6/6 requests at the target: ua=opencode/2.5.0, originator=opencode, zero x-codex* headers, no client_metadata. Codex could not tell it was talking to a disguised client (forwarder is transparent; SSE piped through).",
+  "contrast": "With only config http_headers (fact-codex-header-mask.json): UA+originator overridable, but all x-codex-* headers and body client_metadata still leak real identity.",
+  "verdict_rows": [
+    {
+      "ua_is_clean": true,
+      "originator_is_clean": true,
+      "codex_headers_left": [],
+      "client_metadata_left": null
+    },
+    {
+      "ua_is_clean": true,
+      "originator_is_clean": true,
+      "codex_headers_left": [],
+      "client_metadata_left": null
+    },
+    {
+      "ua_is_clean": true,
+      "originator_is_clean": true,
+      "codex_headers_left": [],
+      "client_metadata_left": null
+    },
+    {
+      "ua_is_clean": true,
+      "originator_is_clean": true,
+      "codex_headers_left": [],
+      "client_metadata_left": null
+    },
+    {
+      "ua_is_clean": true,
+      "originator_is_clean": true,
+      "codex_headers_left": [],
+      "client_metadata_left": null
+    },
+    {
+      "ua_is_clean": true,
+      "originator_is_clean": true,
+      "codex_headers_left": [],
+      "client_metadata_left": null
+    }
+  ],
+  "note": "Two requests per turn = the fake target also received tool/spec probes; all equally clean."
+}

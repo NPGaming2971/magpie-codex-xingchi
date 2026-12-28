@@ -1,0 +1,20 @@
+{
+  "fact": "xingchi's client gate is HEADER-LEVEL ONLY: user-agent + originator suffice; no x-codex-*, no client_metadata, no body kit, no TLS gating",
+  "method": "live probes from VPS container (node fetch, not codex) against api.xingchiapi.com/v1/responses, key sk-d0021…524b, model gpt-6.3-astra, 2026-12-25",
+  "results": {
+    "T0_curl_ua": "403 client_not_allowed 仅支持最新官方交互式编程客户端 (680ms)",
+    "T1_ua_plus_originator": "200 completed text='OK' (13177ms) — ONLY user-agent: codex_cli_rs/0.180.0 + originator: codex_cli_rs, minimal body, no x-codex headers, no client_metadata",
+    "T2_full_emulated_kit": "200 completed (9281ms) — full x-codex-* headers + client_metadata; no advantage observed",
+    "non_stream_policy": "403 本站仅支持流式交互编程（stream=true），不支持非流式同步调用与批处理脚本 — stream=true REQUIRED",
+    "chat_endpoint": "403 chat_completions_disabled — /v1/chat/completions retired; Responses only",
+    "tools_via_plain_fetch": "stream=true + tools[] -> 200, function_call item emitted (2 probes reproducible, ~3-4s)",
+    "image_via_plain_fetch": "stream=true + input_image data URL -> 200, answered (7.1s)",
+    "flakiness": "intermittent 400 'Upstream request failed' unrelated to identity (controls fail too; replays of exact T1 succeed) — upstream pool condition"
+  },
+  "conclusion": [
+    "codex identity WITHOUT the codex harness = plain provider with 2 static headers; Magpie supports it natively via provider add header.user-agent=/header.originator= (no plugin needed)",
+    "live proof on host: provider xc-emu (custom, responses-only) -> magpie provider test: ✓ responses 5393 ms; catalog fetched through pinned headers; balance auto $299.27",
+    "xingchi-codex bridge remains valuable only if the gate upgrades to the full kit (x-codex-*/client_metadata/body-shape/TLS) — that class of gate is NOT active today",
+    "UA version floor check (hasCurrentCodexUserAgent >=0.178) satisfied by pinning 0.180.0; bump when codex releases newer"
+  ]
+}

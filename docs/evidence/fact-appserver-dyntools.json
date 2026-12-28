@@ -1,0 +1,30 @@
+{
+  "fact": "codex 0.180 app-server: relay-side (client-executed) tools ride thread/start dynamicTools + item/tool/call — NOT the MCP loopback route",
+  "date": "2026-12-25",
+  "measured_by": "spike/appserver-dyntool2.mjs (plus negative results in appserver-mcp-probe*.mjs, appserver-mcp-ladder.mjs, appserver-namehunt.mjs, exec-mcp-probe.mjs)",
+  "requirements": {
+    "initialize": "params.capabilities.experimentalApi = true (INSIDE capabilities, not top-level). Without it thread/start returns -3600 'thread/start.dynamicTools requires experimentalApi capability'.",
+    "registration": "thread/start params.dynamicTools = [ { type: \"function\", name, description, inputSchema } ] (FunctionDynamicToolSpec; absent from exported JSON schema but present in binary serde + accepted at runtime)",
+    "dispatch": "server request item/tool/call, params {arguments (object), callId, threadId, tool, turnId, namespace: null, supportedResultFormat: \"structuredContent\"}",
+    "answer": "JSON-RPC reply result = { success: true, contentItems: [{type:\"inputText\",text:JSON.stringify(payload)}] } — text also flows; structuredContent shape per DynamicToolCallResponse.json"
+  },
+  "per_model_results": {
+    "gpt-5.5": "wire tools[] on relay request 1 CONTAINS get_weather (8 tools: 10 built-ins minus + get_weather; tool_mode=None). item/tool/call fired; full loop TOOLRESULT confirmed.",
+    "gpt-6-sol": "wire tools field ABSENT (tool_mode=code_mode_only suppresses advertisement), but item/tool/call STILL dispatches for registered dynamicTools and result flows back into the model's next call. Full loop TOOLRESULT confirmed.",
+    "deployment_risk": "a strict production relay may 400 a function_call naming a tool it never saw in tools[]; untestable while xingchi provider is OFF. gpt-5.5-class models are safe; code_mode_only models need a live check or relay-side tolerance."
+  },
+  "negative_results": {
+    "thread/start tools[] (old spelling)": "silently dropped - no dispatch (original appserver-probe finding; its 'MCP route needed' conclusion was WRONG: the probe lacked capabilities.experimentalApi)",
+    "MCP loopback via config mcp_servers": "initialize+tools/list reach the server and status=ready, but on BOTH gpt-6-sol (tools absent) and gpt-5.5 (deferred behind tool_search) function_call names get_weather / mcp__bridge__get_weather return 'unsupported call: <name>' from codex itself; mcp.tools/call never invoked. non_prefixed_mcp_tool_names feature does not change this. NOT viable in 0.180.",
+    "exec route with [mcp_servers.bridge] config": "same: tools/list happens, wire tools[] empty",
+    "model_tool_mode / tool_mode config overrides": "no effect on wire advertisement",
+    "turn/start toolOutput": "client-pushes a named tool result; not a registration path (and 'toolOutput cannot be combined with nonempty input')"
+  },
+  "streaming_and_images": {
+    "item/agentMessage/delta": "confirmed flowing in both runs (live token deltas under dynamicTools)",
+    "images": "turn/start input supports {type:\"localImage\",path}; T2 exec -i path already measured end-to-end (fact-codex-image-and-streaming.json)"
+  },
+  "parallel_calls": "spike/appserver-parallel-probe.mjs: relay returns TWO function_calls in one response; BOTH item/tool/call server requests arrive simultaneously (distinct ids/callIds, parallel dispatch, no serialization); answers may be sent out of order (call 1 held 4s, call 2 answered instantly) and codex reorders function_call_output items into its own canonical order before the next relay request. Bridge must key PendingCall strictly by callId and resolve the subset present in request 2.",
+  "park_and_resume": "spike/appserver-park-probe.mjs timeline: turn/start replies synchronously status=inProgress (+28ms after thread/start); item/tool/call arrives 3ms after relay response.completed; holding the JSON-RPC answer PARKS the turn indefinitely (12s tested); answering it resumes everything in ~9ms (relay req2 at +7ms, turn/completed +9ms, final delta before +220ms). So Magpie request 1 can terminate at the tool call while the codex turn stays open, and request 2 attaches to the still-running turn with no extra latency.",
+  "supersedes": "the mcpbridge.mjs transport section of workflow wf_0d4660fc-79c design:tool-loop (which inferred MCP loopback from the flawed original probe)"
+}
