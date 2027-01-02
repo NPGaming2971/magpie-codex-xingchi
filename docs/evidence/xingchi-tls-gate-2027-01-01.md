@@ -35,11 +35,11 @@ transport layer. It replaces the working notes that lived under the gitignored `
 | 12-31 15:17–16:30 | `…a148` and `…eb81`: 65×403 each, zero 200 (13 rejected turns × 5 requests) |
 | 12-31 16:31:10 | provider `xingchi-codex` set `off: true`, `routing: "drain"` |
 
-Deployed build: the VPS ran a build of the v0.2.0 multi-site code, not the pre-rewrite build or
-v0.1.0. Its 2026-12-30 log lines `plugin: [hiyo-codex] identity strip: …`,
+Deployed build: the VPS ran a build of an unpublished multi-site working tree, not the
+pre-rewrite build or the single-site rewrite. Its 2026-12-30 log lines `plugin: [hiyo-codex] identity strip: …`,
 `gateway: … on hiyo-codex failed: … Hiyo via Codex CLI: …` and the `[cfree-codex]` /
-`[xingchi-codex]` lines only exist in v0.2.0 (`lib/sites.mjs` ids and names; v0.1.0 logs
-`[codex-xingchi]` and has no Hiyo/Codexfree sites). That build had neither the Node relay
+`[xingchi-codex]` lines only exist in that tree (`lib/sites.mjs` ids and names; the single-site
+code logs `[codex-xingchi]` and has no Hiyo/Codexfree sites). That build had neither the Node relay
 transport (the 2027-01-01 A/B imported the deployed modules and its outbound fetch was still
 Bun's) nor `streamMaxRetries` (the 12-31 clusters of 5 = `stream_max_retries = 4`).
 

@@ -47,11 +47,11 @@ the headers, or live traffic.
 
 ## Live status and re-enable checklist
 
-- v0.1.0 plus this branch's **Node relay transport** (the relay hop runs in a Node child so the
+- v0.2.0's **Node relay transport** (the relay hop runs in a Node child so the
   edge sees Node's TLS fingerprint, fixing `403 client_tls_fingerprint_mismatch`) and
   **`streamMaxRetries` default 0** have **not** been deployed or live-tested; their verification
   is offline (208 tests). The 2026-12-26 live pass was on the pre-rewrite v0.3.0 build.
-- The VPS `magpie` container runs a build of the **v0.2.0 multi-site** working tree (its
+- The VPS `magpie` container runs a build of an unpublished multi-site working tree (its
   2026-12-30 logs show the `hiyo-codex` / `cfree-codex` providers), **without** the Node relay
   transport or `streamMaxRetries` (it still fetched from Bun and wrote `stream_max_retries = 4`).
   Its `xingchi-codex` provider was enabled 2026-12-28 → 12-30, hit the TLS gate on 12-31 (65×403

@@ -1,6 +1,6 @@
 # magpie-codex-xingchi
 
-Magpie provider plugin (v0.1.0) that serves xingchi models through a real OpenAI Codex CLI process. Every request runs through a genuine `codex` binary whose private `CODEX_HOME` defines `model_providers.xingchi` (Responses wire, `env_key` auth), so the relay sees codex's own `user-agent`, `originator` (`codex_cli_rs`), `session-id` and `client_metadata` — never spoofed or rewritten. Chat Completions JSON/SSE is synthesized back to Magpie.
+Magpie provider plugin (v0.2.0) that serves xingchi models through a real OpenAI Codex CLI process. Every request runs through a genuine `codex` binary whose private `CODEX_HOME` defines `model_providers.xingchi` (Responses wire, `env_key` auth), so the relay sees codex's own `user-agent`, `originator` (`codex_cli_rs`), `session-id` and `client_metadata` — never spoofed or rewritten. Chat Completions JSON/SSE is synthesized back to Magpie.
 
 ## Transports
 
@@ -85,5 +85,5 @@ Architecture, xingchi constraints, Codex 0.180.0 reference, Magpie plugin contra
 - Auto-install needs `tar` on the host; without it, set `binary` or `autoInstallCodex: "false"`.
 - The Node relay transport (`auto` by default) needs a Node ≥ 22 executable on the Magpie host: `XINGCHI_NODE` or `node` on PATH. Without one the plugin logs a warning once and keeps the host fetch (Bun → 403 on xingchi). The child runs with an allowlisted env, so proxy env vars do not reach it.
 - xingchi allows Codex only: keep codex's real headers end-to-end, never spoof them, and send no synthetic stress traffic.
-- v0.1.0 is offline-tested only (live verification was on the pre-rewrite v0.3.0 build).
+- v0.2.0 is offline-tested only (live verification was on the pre-rewrite v0.3.0 build).
 - Changes land through GitHub issues → branch → PR (`Closes #<n>`); `main` moves only by merging a PR.

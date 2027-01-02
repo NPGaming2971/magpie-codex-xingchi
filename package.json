@@ -1,6 +1,6 @@
 {
   "name": "magpie-codex-xingchi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Magpie provider plugin: xingchi models served through a real OpenAI Codex CLI (genuine codex headers, never spoofed). App-server transport (T3, default) with a pooled process per relay key, relay-side tools via dynamicTools, mcp__* aliasing, native thread/inject_items replay and parked tool-call continuation; exec transport (T2) as fallback. Catalog-derived modalities from the live relay /models row, the binary's bundled catalog or generic defaults; native images and audio (up to 16 each) with explicit failure notices and lossless passthrough for non-standard audio formats; every other file, document or video becomes a generic attachment notice the model inspects with its own tools. Structural harness-identity stripping (strip/skip/keep + custom patterns), reasoning_content summaries, per-request reasoning summary, verbosity and effort resolution. Up to 10-way concurrency per key with FIFO queueing. Exact upstream 5xx status pass-through with codex request retries disabled and stream retries off by default (streamMaxRetries option); the relay hop can run in a Node child process so the relay sees Node's TLS fingerprint (xingchi's edge rejects Bun's fetch with 403).",
   "type": "module",
   "main": "./index.mjs",

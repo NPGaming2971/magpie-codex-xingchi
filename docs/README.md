@@ -4,9 +4,10 @@ Context for working on this plugin. The user-facing overview (features, options,
 [repository README](../README.md). Everything here is written so a fresh session or another agent
 can continue the work without the original research workspace.
 
-## Status (2027-01-01, `main` at `d1e9301`)
+## Status (2027-01-02)
 
-- Plugin **v0.1.0** — clean rewrite of the earlier 0.4.x–0.5.x line.
+- Plugin **v0.2.0** — the v0.1.0 clean rewrite (of the earlier 0.4.x–0.5.x line) plus the Node
+  relay transport and `streamMaxRetries` below.
 - **Node relay transport** (`lib/node-transport.mjs` + `lib/node-fetch-child.mjs`;
   `nodeTransport: "auto"` by default): the relay hop runs in a Node child so xingchi's edge sees
   Node's TLS fingerprint instead of Bun's (`403 client_tls_fingerprint_mismatch` on Bun 1.5.0 vs
@@ -17,8 +18,8 @@ can continue the work without the original research workspace.
   rejected request at 1 upstream request; raise it (1–4) if mid-stream drops become common.
 - **208 offline tests** pass (fake `codex` fixtures + 127.0.0.1 mocks; no network).
 - **Not deployed or live-tested**: the 2026-12-26 live pass was on the pre-rewrite v0.3.0 build.
-  The VPS `magpie` container runs a build of the multi-site v0.2.0 working tree (not this
-  branch's single-site v0.1.0 code; its 2026-12-30 logs show the `hiyo-codex` / `cfree-codex`
+  The VPS `magpie` container runs a build of an unpublished multi-site working tree (not this
+  repository's single-site code; its 2026-12-30 logs show the `hiyo-codex` / `cfree-codex`
   providers), without the Node relay transport or `streamMaxRetries`: the deployed build still
   fetched from Bun and wrote `stream_max_retries = 4`. Its `xingchi-codex` provider was enabled
   2026-12-28 → 12-30, hit the TLS gate on 12-31 and was set `off: true, routing: "drain"` at
@@ -78,7 +79,7 @@ Official xingchi notice (2026-12-25):
 
 ## Known gaps / next steps
 
-- v0.1.0 + the Node relay transport and `streamMaxRetries` are not live-tested or deployed
+- v0.2.0 is not live-tested or deployed
   (see [xingchi-policy.md](xingchi-policy.md)).
 - The Node relay transport needs a Node ≥ 22 executable on the Magpie host (`XINGCHI_NODE` or
   `node` on PATH). The child runs with an allowlisted env, so proxy env vars (`HTTPS_PROXY`, …)
