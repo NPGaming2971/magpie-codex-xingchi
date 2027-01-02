@@ -288,9 +288,11 @@ ACP adapters follow the same lifecycle/error logic as the Magpie plugins).
 > `session-id` routing, and **re-anchoring** (`maxRelayTurns`, default 75) onto a fresh thread to
 > stay under xingchi's 100-model-turn session cap (`xingchi-turn-guard` cannot do this because
 > inner codex HTTP never passes through Magpie's `onProvider` hook). T2 (`codex exec --json`) is
-> the fallback. 152 offline tests; the live verification pass was on the pre-rewrite v0.3.0 build.
-> PRs #7 (identity strip v2) and #9 (`stream_max_retries = 4`) merged 2026-12-28 — see
-> [README.md](README.md).
+> the fallback. 208 offline tests; the live verification pass was on the pre-rewrite v0.3.0 build.
+> Since 2027-01-01 the stream retry budget is the `streamMaxRetries` option (default 0) and the
+> Node relay transport runs by default on a Bun host.
+> PRs #7 (identity strip v2) and #9 (`stream_max_retries = 4`, later defaulted to 0 via
+> `streamMaxRetries`) merged 2026-12-28 — see [README.md](README.md).
 > **Options gotcha**: set options with `magpie plugin options <plugin-path> '<json>'` (passed as
 > factory's 2nd arg `options`) — `input.magpie.option()` is boolean-only and returns `false` for
 > non-switch keys (see `magpie-plugin-contract.md` §Factory and `codex-cli-reference.md` §7.1).

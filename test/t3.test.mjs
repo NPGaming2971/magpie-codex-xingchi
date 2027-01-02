@@ -105,7 +105,7 @@ function writeCatalog(directory, version) {
 // Harness: options arrive as the plugin's 2nd argument (plugins.json `options`), fetch is injected.
 async function makePlugin(t, {
   maxConcurrent = 4, gateMs = 4000, timeoutSeconds = 60, t3 = "true",
-  contTtlSeconds, processIdleSeconds, maxRelayTurns, replayTurns,
+  contTtlSeconds, processIdleSeconds, maxRelayTurns, replayTurns, streamMaxRetries,
   key = KEY, binary = FAKE_AS, relay = RELAY, fetchImpl, directory = null, maxQueueMs,
   reasoningSummary, verbosity, identityStrip, identityStripPatterns, catalog = false,
 } = {}) {
@@ -117,6 +117,7 @@ async function makePlugin(t, {
   if (processIdleSeconds != null) opts.processIdleSeconds = processIdleSeconds
   if (maxRelayTurns != null) opts.maxRelayTurns = maxRelayTurns
   if (replayTurns != null) opts.replayTurns = replayTurns
+  if (streamMaxRetries != null) opts.streamMaxRetries = streamMaxRetries
   if (maxQueueMs !== undefined) opts.maxQueueMs = maxQueueMs
   if (reasoningSummary != null) opts.reasoningSummary = reasoningSummary
   if (verbosity != null) opts.verbosity = verbosity
@@ -633,6 +634,8 @@ test("18. child env carries no MAGPIE_* or key on argv; config.toml has no key; 
   const toml = readFileSync(path.join(baseDir, "as-" + acct, "config.toml"), "utf8")
   assert.ok(toml.includes('model_provider = "xingchi"'))
   assert.ok(!toml.includes(KEY), "relay key never written to config.toml")
+  assert.match(toml, /request_max_retries = 0/)
+  assert.match(toml, /stream_max_retries = 0/, "stream retries off by default (no 5x amplification)")
 
   const lines = []
   const origErr = console.error
@@ -647,6 +650,16 @@ test("18. child env carries no MAGPIE_* or key on argv; config.toml has no key; 
   }
   assert.ok(lines.some((l) => l.startsWith("[t3]")), "t3 diagnostics are logged: " + JSON.stringify(lines.slice(0, 3)))
   assert.ok(!lines.some((l) => l.includes("sk-badinit")), "diagnostics never contain the relay key")
+})
+
+test("18b. streamMaxRetries option reaches the app-server config.toml", async (t) => {
+  const p2 = await makePlugin(t, { streamMaxRetries: 3, key: "sk-retries" })
+  const r = await ask(p2.loader, [{ role: "user", content: "SCENARIO:ok hi" }])
+  assert.equal(r.status, 200)
+  await r.json()
+  const toml = readFileSync(path.join(p2.baseDir, "as-" + p2.acct, "config.toml"), "utf8")
+  assert.match(toml, /request_max_retries = 0/)
+  assert.match(toml, /stream_max_retries = 3/)
 })
 
 test("19. abort before any content -> 499, turn interrupted on the app-server", async (t) => {

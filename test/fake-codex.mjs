@@ -2,6 +2,8 @@
 // Fake Codex CLI for tests: same framing as `codex exec --json`.
 // Scenario is chosen by a "SCENARIO:<name>" marker in the stdin prompt (the bridge always
 // passes the prompt on stdin), so scenario control survives the plugin's env allowlist.
+import { readFileSync } from "node:fs"
+import path from "node:path"
 const argv = process.argv.slice(2)
 if (argv.includes("--version")) { console.log("codex-cli 0.9.9-fake"); process.exit(0) }
 
@@ -134,6 +136,39 @@ switch (scenario) {
     ev({ type: "turn.failed", error: { message: "We’re currently experiencing high demand, which may cause temporary errors." } })
     process.exit(1)
     break
+  case "relaycall": { // T2 relay hop: POST /responses through the loopback proxy (config.toml base_url)
+    ev({ type: "thread.started", thread_id: "fake-relay-1" })
+    let answer = "RELAY CALL FAILED"
+    try {
+      const toml = readFileSync(path.join(process.env.CODEX_HOME || "", "config.toml"), "utf8")
+      const m = /base_url\s*=\s*"([^"]+)"/.exec(toml)
+      const srm = /stream_max_retries\s*=\s*(\d+)/.exec(toml)
+      const sr = srm ? srm[1] : "?"
+      if (m) {
+        const base = m[1].replace(/\/+$/, "")
+        const res = await fetch(`${base}/responses`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json", accept: "application/json",
+            "session-id": "fake-relay-1", "prompt_cache_key": "fake-relay-1",
+            authorization: "Bearer fake-relay",
+            "user-agent": "codex_cli_rs/0.9.9", originator: "codex_cli_rs", version: "0.9.9",
+            "x-client-request-id": "fake-relay-1-req-1",
+            "x-codex-turn-metadata": JSON.stringify({ turn_id: "fake-turn-1", sandbox: "read-only" }),
+          },
+          body: JSON.stringify({ model, prompt_cache_key: "fake-relay-1", stream: false, input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "ping" }] }] }),
+          // Generous: with the Node relay transport this POST pays a Node child cold start.
+          signal: AbortSignal.timeout(10000),
+        })
+        const j = await res.json().catch(() => null)
+        answer = `relay=${res.status}:${j?.id ?? "?"}:sr=${sr}:base=${base}`
+      }
+    } catch (e) { answer = `relay-error:${String(e?.message || e)}` }
+    ev({ type: "item.completed", item: { id: "item_0", type: "agent_message", text: answer } })
+    ev({ type: "turn.completed", usage: { input_tokens: 1, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 1, reasoning_output_tokens: 0 } })
+    process.exit(0)
+    break
+  }
   case "ok":
   default:
     ev({ type: "thread.started", thread_id: "fake-ok-1" })
