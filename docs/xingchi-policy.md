@@ -29,7 +29,8 @@ the headers, or live traffic.
   `input`, `tools`, `instructions` or `prompt_cache_key`.
 - **No synthetic or stress traffic to xingchi.** All verification is offline: fake `codex` /
   fake `codex app-server` fixtures and `127.0.0.1` loopback mocks. Do not run probe or load
-  traffic against the relay.
+  traffic against the relay. The only live requests were the approved 2-request A/B on
+  2027-01-01 (one Node 200, one Bun 403); any further live probe needs explicit user approval.
 - **No deploy and no provider enable without explicit user approval.** The VPS `magpie`
   container's `xingchi` / `xingchi-codex` providers stay off until the user says otherwise.
 - **Pure Magpie provider plugin.** `index.mjs` exports only the plugin function(s); Node ≥ 22 in
@@ -46,12 +47,22 @@ the headers, or live traffic.
 
 ## Live status and re-enable checklist
 
-- The v0.1.0 rewrite has **not** been deployed or live-tested. The 2026-12-26 live pass was on
-  the pre-rewrite v0.3.0 build; the VPS `magpie` container still runs the pre-rewrite v0.5.3
-  build, and its `xingchi` / `xingchi-codex` providers were never turned on or modified.
-- Before re-enabling: explicit user approval → quiet-window `magpie provider test xingchi-codex`
-  → turn providers on one at a time. Check account status with a single `GET /usage` per key,
-  never a burst.
+- v0.1.0 plus this branch's **Node relay transport** (the relay hop runs in a Node child so the
+  edge sees Node's TLS fingerprint, fixing `403 client_tls_fingerprint_mismatch`) and
+  **`streamMaxRetries` default 0** have **not** been deployed or live-tested; their verification
+  is offline (208 tests). The 2026-12-26 live pass was on the pre-rewrite v0.3.0 build.
+- The VPS `magpie` container runs a build of the **v0.2.0 multi-site** working tree (its
+  2026-12-30 logs show the `hiyo-codex` / `cfree-codex` providers), **without** the Node relay
+  transport or `streamMaxRetries` (it still fetched from Bun and wrote `stream_max_retries = 4`).
+  Its `xingchi-codex` provider was enabled 2026-12-28 → 12-30, hit the TLS gate on 12-31 (65×403
+  per key) and was set `off: true, routing: "drain"` at **2026-12-31 16:31:10 UTC**; the
+  `xingchi` provider stayed off. Details:
+  [evidence/xingchi-tls-gate-2027-01-01.md](evidence/xingchi-tls-gate-2027-01-01.md).
+- Before re-enabling: explicit user approval → deploy this build with a **Node ≥ 22** executable
+  on the Magpie host (`XINGCHI_NODE` or `node` on PATH; check the plugin factory log shows no
+  `[codex-xingchi] node relay transport unavailable` warning) → quiet-window
+  `magpie provider test xingchi-codex` → turn providers on one at a time. Check account status
+  with a single `GET /usage` per key, never a burst.
 
 ## Magpie discovery
 

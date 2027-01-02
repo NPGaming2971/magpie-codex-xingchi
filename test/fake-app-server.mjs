@@ -109,9 +109,16 @@ async function modelCall(threadId) {
   try {
     const res = await fetch(`${base}/responses`, {
       method: "POST",
-      headers: { "content-type": "application/json", "session-id": threadId, "prompt_cache_key": threadId, authorization: "Bearer fake-relay" },
+      headers: {
+        "content-type": "application/json", accept: "application/json",
+        "session-id": threadId, "prompt_cache_key": threadId, authorization: "Bearer fake-relay",
+        "user-agent": "codex_cli_rs/0.180.0", originator: "codex_cli_rs", version: "0.180.0",
+        "x-client-request-id": `${threadId}-req-1`,
+        "x-codex-turn-metadata": JSON.stringify({ turn_id: "fake-turn", sandbox: "read-only" }),
+      },
       body: JSON.stringify({ model: th?.model || "gpt-6-sol", prompt_cache_key: threadId, stream: false, input: [{ type: "message", role: "user", content: [{ type: "input_text", text: "ping" }] }] }),
-      signal: AbortSignal.timeout(1500),
+      // Generous: with the Node relay transport this POST pays a Node child cold start.
+      signal: AbortSignal.timeout(10000),
     })
     await res.arrayBuffer().catch(() => {})
   } catch {}

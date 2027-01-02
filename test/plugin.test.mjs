@@ -536,7 +536,7 @@ test("classifyExecFailure: codex input_too_large maps to 400 context overflow", 
   assert.equal(f.status, 400)
 })
 
-test("classifyExecFailure: T2 5xx pass-through + codex homes: request retries off, stream retries 4", () => {
+test("classifyExecFailure: T2 5xx pass-through + codex homes: request and stream retries off by default", () => {
   const f = classifyExecFailure
   const mk = (msg) => ({ exitCode: 1, stderr: "", events: [], failed: { message: msg }, fatal: null, finalMessage: null, usage: null })
   for (const n of [500, 502, 503, 504, 529]) {
@@ -552,8 +552,9 @@ test("classifyExecFailure: T2 5xx pass-through + codex homes: request retries of
   assert.equal(f(mk("unexpected status 429 Too Many Requests: slow down")).status, 429)
   assert.equal(f(mk("unexpected status 401 Unauthorized: invalid api key")).status, 401)
 
-  // No HTTP-layer retry inside one sampling request (the harness/Magpie own failover); the outer
-  // sampling loop gets 4 retries for a dropped stream (Magpie cannot retry after HTTP 200).
+  // No HTTP-layer retry inside one sampling request (the harness/Magpie own failover), and no
+  // outer-loop retries by default: codex 0.180.0's single stream_max_retries budget also covers
+  // pre-stream status errors (401/403/404/5xx), so 0 keeps a rejected request at 1 upstream call.
   const dir = mkdtempSync(path.join(os.tmpdir(), "xc-retrycfg-"))
   try {
     writeExecHome(path.join(dir, "t2"), { relay: "http://relay.test/v1", ua: "codex_cli_rs/0.180.0", contextWindow: 100000 })
@@ -561,7 +562,7 @@ test("classifyExecFailure: T2 5xx pass-through + codex homes: request retries of
     for (const sub of ["t2", "t3"]) {
       const toml = readFileSync(path.join(dir, sub, "config.toml"), "utf8")
       assert.match(toml, /request_max_retries = 0/, `${sub} config must disable codex request retries`)
-      assert.match(toml, /stream_max_retries = 4/, `${sub} config must allow 4 stream retries`)
+      assert.match(toml, /stream_max_retries = 0/, `${sub} config must disable codex stream retries by default`)
     }
     assert.match(readFileSync(path.join(dir, "t2", "config.toml"), "utf8"), /model_context_window = 100000/)
   } finally { rmSync(dir, { recursive: true, force: true }) }

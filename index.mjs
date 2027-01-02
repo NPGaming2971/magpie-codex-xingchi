@@ -18,6 +18,7 @@ import { createLanes } from "./lib/lanes.mjs"
 import { normalizeTools } from "./lib/appserver.mjs"
 import { createExecTransport } from "./lib/exec-transport.mjs"
 import { createT3Transport } from "./lib/t3-transport.mjs"
+import { createNodeFetch, resolveNodeTransport } from "./lib/node-transport.mjs"
 import { findContinuationIn, findNonLiveToolResults } from "./lib/continuation.mjs"
 
 const pkg = createRequire(import.meta.url)("./package.json")
@@ -63,7 +64,10 @@ export async function CodexXingchiPlugin(input = {}, options = {}) {
     try {
       if (typeof magpie?.options === "function") {
         const all = magpie.options(ID)
-        if (all && Object.prototype.hasOwnProperty.call(all, key) && typeof all[key] === "boolean") return all[key]
+        // Only `true` is authoritative: the host coerces every non-boolean value to the switch
+        // default (false), so a `false` here is indistinguishable from "unset" and must not mask
+        // the default when the saved option is an empty string such as nodeTransport: "".
+        if (all && Object.prototype.hasOwnProperty.call(all, key) && all[key] === true) return true
       }
       const v = magpie?.option?.(ID, key)
       if (typeof v === "string" && v !== "") return v
@@ -101,6 +105,10 @@ export async function CodexXingchiPlugin(input = {}, options = {}) {
   const replayTurns = optNum("replayTurns", 1, 40)
   const maxReplayFc = optNum("maxReplayFc", 1, 80)
   const maxRelayTurns = optNum("maxRelayTurns", 1, 95)
+  // Outer codex sampling-loop retry budget (0 = off, the default): one budget covers both
+  // pre-stream status errors and mid-stream drops, so 0 keeps every rejected request at exactly
+  // one upstream request (see lib/codex-home.mjs and docs/architecture.md).
+  const streamMaxRetries = optNum("streamMaxRetries", 0, 100, { allowZero: true })
   const extraArgs = String(opt("extraArgs") || "").trim() ? String(opt("extraArgs")).trim().split(/\s+/) : []
 
   // Harness identity scrubber options for SYSTEM/DEVELOPER text (see lib/client-identity.mjs).
@@ -211,13 +219,25 @@ export async function CodexXingchiPlugin(input = {}, options = {}) {
     })
   }
 
+  // Relay hop (codex -> loopback proxy -> relay) fetch. When enabled, a Node child performs the
+  // upstream request so the relay sees Node's TLS fingerprint instead of Bun's (xingchi 403
+  // client_tls_fingerprint_mismatch). Everything else (images, /models, /usage, codex install)
+  // keeps the host fetchImpl.
+  const nodeTransport = resolveNodeTransport({ option: opt("nodeTransport"), siteDefault: "auto" })
+  if (nodeTransport.warn) {
+    try { console.error(`[codex-xingchi] node relay transport unavailable (${nodeTransport.reason}); relay requests use the host fetch`) } catch {}
+  }
+  const relayFetchImpl = nodeTransport.enabled
+    ? createNodeFetch(nodeTransport.nodePath, nodeTransport.mode === "auto" ? { fallbackFetch: fetchImpl } : {})
+    : fetchImpl
+
   const t3 = createT3Transport({
-    baseDir, homeDir, lanes, fetchImpl, binary, uaFor, identityOpts, contextWindowFor, t3Enabled,
-    maxConcurrent, timeoutMs, gateMs, contTtlMs, processIdleMs, replayTurns, maxReplayFc, maxRelayTurns,
+    baseDir, homeDir, lanes, fetchImpl, relayFetchImpl, binary, uaFor, identityOpts, contextWindowFor, t3Enabled,
+    maxConcurrent, timeoutMs, gateMs, contTtlMs, processIdleMs, replayTurns, maxReplayFc, maxRelayTurns, streamMaxRetries,
   })
   const exec = createExecTransport({
-    baseDir, homeDir, codexHomeDir, lanes, fetchImpl, binary, uaFor, identityOpts, contextWindowFor,
-    extraArgs, timeoutMs, gateMs, maxConcurrent,
+    baseDir, homeDir, codexHomeDir, lanes, fetchImpl, relayFetchImpl, binary, uaFor, identityOpts, contextWindowFor,
+    extraArgs, timeoutMs, gateMs, maxConcurrent, streamMaxRetries,
   })
 
   // ---------- request handler (loader.fetch seam) ----------
